@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>AI 신호등 투표</title>
 <style>
 :root{--bg:#0a0d0c;--bg2:#1a201d;--card:#141a17;--ink:#f2f5f0;--muted:#bcbba8;--subtle:#8fa89a;--lime:#d4ff2a;--mint:#b4efa0;--g:#3ddc84;--y:#ffc83d;--r:#ff7a6b;--air:#ff5a4e;--line:#26342a}
@@ -274,11 +275,11 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
 
   /* ── Firebase 설정: 비워 두면 연습 모드(같은 브라우저 안)로 동작해요 ── */
   var FIREBASE_CONFIG = {
-    apiKey: "",
-    authDomain: "",
-    databaseURL: "",
-    projectId: "",
-    appId: ""
+    apiKey: "AIzaSyDe4iA1o524VvXE7NUhFC7gtHsu8mRMQ84",
+    authDomain: "lights-78de6.firebaseapp.com",
+    databaseURL: "https://lights-78de6-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "lights-78de6",
+    appId: "1:615782253726:web:cd09b6edf2bef94ef5678f"
   };
   var ROOM = (function(){try{var r=new URLSearchParams(location.search).get('room');if(r&&/^[A-Za-z0-9_-]{1,40}$/.test(r))return r}catch(e){}return 'dev1215'})();
   var SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
