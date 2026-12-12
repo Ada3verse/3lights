@@ -163,7 +163,17 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   body.board #hWait{display:none!important}
   body.board .binfo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;border:2px dashed var(--y);border-radius:12px;color:var(--ink);font-weight:700;margin-bottom:6px}
   body.board .binfo small{color:var(--y);font-weight:800}
-  .boardlink{display:block;text-align:center;text-decoration:none}
+  .boardlink{display:flex;align-items:center;justify-content:center;text-decoration:none}
+  /* 패널 안 실시간 현황 (Zoom은 왼쪽 무대만 공유) */
+  .plive{border:2px dashed var(--y);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+  .plive .ph{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}
+  .plive .ph small{color:var(--y);font-weight:800}
+  .plive .pr{display:grid;grid-template-columns:minmax(0,1fr) 90px 64px;gap:8px;align-items:center;font-size:14px}
+  .plive .pr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .plive .pt{height:10px;border-radius:6px;background:#1e2a24;overflow:hidden}.plive .pt i{display:block;height:100%;background:var(--lime)}
+  .plive .pt i.g{background:#3ddc84}.plive .pt i.y{background:#ffc83d}.plive .pt i.r{background:#ff7a6b}
+  .plive .pn{text-align:right;font-weight:800}
+  body.board .plive{display:none}
 </style>
 </head>
 <body>
@@ -203,12 +213,13 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
       <ol id="setupSteps"><li>아래 문항 목록·편집에서 문항 확인</li><li>가상 투표로 화면 리허설</li><li>준비되면 아래 버튼 → 연습 투표가 지워지고 1번 문항부터 시작</li></ol>
       <button class="cbtn main" id="goLive">세팅 완료 · 시청자 화면 열기</button>
     </div>
+    <div class="plive" id="pLive"></div>
     <h2>진행</h2>
     <div class="row"><button class="cbtn" id="prev">◀ 이전</button><button class="cbtn" id="next">다음 ▶</button></div>
     <div class="row"><button class="cbtn main" id="toggleOpen">투표 열기</button><button class="cbtn" id="toggleShow">결과 숨기기</button></div>
     <div class="row"><button class="cbtn" id="toggleAnswer">정답·해설 공개</button><button class="cbtn" id="toggleCond">조건 바꾸기</button></div>
     <div class="row"><button class="cbtn" id="toggleSum">📋 한눈에 정리</button></div>
-    <div class="row"><a class="cbtn boardlink" id="boardLink" href="#board" target="_blank" rel="noopener">📊 실시간 현황판 새 창으로 (공유 X)</a></div>
+    <div class="row"><a class="cbtn boardlink" id="boardLink" href="#board" target="_blank" rel="noopener">📊 현황판만 크게 보기 (새 창)</a></div>
     <div class="row"><button class="cbtn" id="fake">리허설용 가상 투표 +10</button></div>
     <div class="row"><button class="cbtn warn" id="resetQ">이 문항 초기화</button><button class="cbtn warn" id="resetAll">전체 초기화</button></div>
     <h2>문항 목록</h2>
@@ -535,6 +546,9 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
       }).join('');
       $('hBars').classList.toggle('hidden',!s.show||hsum);$('hWait').classList.toggle('hidden',s.show||hsum);$('hTotal').classList.toggle('hidden',hsum);
       $('hTotal').textContent='총 '+t+'표';
+      $('pLive').innerHTML='<div class="ph"><span>'+(s.open?'🔴 투표 중':'⚪ 투표 닫힘')+' · 총 '+t+'표</span><small>진행자용 실시간 현황</small></div>'+keys.map(function(k,n){
+        var c=it.type==='signal'?COLOR[k]:null, nv=v[k]||0;
+        return '<div class="pr"><span class="nm">'+(c?c.name:esc(it.options[n]))+'</span><span class="pt"><i class="'+(c?c.cls:'')+'" style="width:'+pct(nv,t)+'%"></i></span><span class="pn">'+nv+'표 '+pct(nv,t)+'%</span></div>'}).join('');
       if(mode==='board')$('bCount').textContent=(s.open?'🔴 투표 중':'⚪ 투표 닫힘')+' · 총 '+t+'표'+(Store.mode==='firebase'?' / 접속 '+(Store.count||0)+'명':'');
       var ans=$('hAnswer'), showAns=s.reveal&&it.type==='signal';
       if(hsum)showAns=false;
