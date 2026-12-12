@@ -226,7 +226,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   <input id="loginEmail" type="email" placeholder="진행자 이메일" autocomplete="username" required>
   <input id="loginPw" type="password" placeholder="비밀번호" autocomplete="current-password" required>
   <div class="err" id="loginErr"></div>
-  <div class="row"><button type="button" class="cbtn" id="loginCancel">처음 화면</button><button type="submit" class="cbtn main" id="loginGo">로그인</button></div>
+  <div class="row"><button type="button" class="cbtn" id="loginCancel">시청자 화면으로</button><button type="submit" class="cbtn main" id="loginGo">로그인</button></div>
 </form></div>
 <div class="netbar hidden" id="netbar">연결이 끊겼어요 · 다시 연결하는 중…</div>
 
@@ -357,7 +357,9 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
       presRef.onDisconnect().remove();presRef.set(true).catch(function(){});
     }
     function checkHost(){
-      return db.ref('hosts/'+uid).once('value').then(function(snap){return snap.val()===true},function(){return false});
+      var q=db.ref('hosts/'+uid).once('value').then(function(snap){api.hostErr=null;return snap.val()===true},function(e){api.hostErr=(e&&(e.code||e.message))||'읽기 거부';return false});
+      var t=new Promise(function(ok){setTimeout(function(){api.hostErr='응답 없음(10초)';ok(false)},10000)});
+      return Promise.race([q,t]);
     }
     api.start=function(){
       var p=window.firebase?Promise.resolve():load(SDK+'firebase-app-compat.js').then(function(){return Promise.all([load(SDK+'firebase-auth-compat.js'),load(SDK+'firebase-database-compat.js')])});
@@ -367,7 +369,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
         auth.onAuthStateChanged(function(u){
           if(!u){auth.signInAnonymously().catch(function(e){api.error='익명 접속이 꺼져 있어요: '+e.code;notify()});return}
           uid=u.uid;api.uid=uid;api.email=u.email||null;
-          checkHost().then(function(h){api.isHost=h;if(h)attachHost();presence();attach();notify()});
+          api.checked=false;checkHost().then(function(h){api.isHost=h;api.checked=true;if(h)attachHost();presence();attach();notify()});
         });
       }).catch(function(){api.error='Firebase를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';api.ready=true;notify()});
     };
@@ -395,9 +397,9 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
     api.vote=function(i,phase,key){
       return base.child('votes/'+i+'/'+phase+'/'+uid).set(key).then(function(){return true},function(){return false});
     };
-    api.login=function(email,pw){return auth.signInWithEmailAndPassword(email,pw)};
+    api.login=function(email,pw){return auth.signInWithEmailAndPassword(email,pw).then(function(c){if(c&&c.user){uid=c.user.uid;api.uid=uid;api.email=c.user.email||null}return c})};
     api.logout=function(){api.isHost=false;hostAttached=false;return auth.signOut()};
-    api.recheck=function(){return checkHost().then(function(h){api.isHost=h;if(h)attachHost();notify();return h})};
+    api.recheck=function(){return checkHost().then(function(h){api.isHost=h;api.checked=true;if(h){attachHost();if(presRef){presRef.remove().catch(function(){});presRef=null}}notify();return h})};
     return api;
   })();
 
@@ -414,7 +416,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   $('dlgYes').onclick=function(){$('dlg').classList.add('hidden');var f=dlgCb;dlgCb=null;if(f)f()};
   $('dlgNo').onclick=function(){$('dlg').classList.add('hidden');dlgCb=null};
   var mode='home';
-  function go(m){mode=m;location.hash=m==='home'?'':m;
+  function go(m){mode=m;try{history.replaceState(null,'',m==='viewer'?location.pathname+location.search:'#'+m)}catch(e){location.hash=m==='viewer'?'':m}
     var showV=(m==='viewer'||m==='lab'), showH=(m==='host'||m==='lab');
     $('home').classList.toggle('hidden',m!=='home');$('viewer').classList.toggle('hidden',!showV);$('host').classList.toggle('hidden',!showH);
     document.body.classList.toggle('lab',m==='lab');
@@ -424,11 +426,11 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
     var need=Store.mode==='firebase'&&isH()&&!Store.isHost;
     $('login').classList.toggle('hidden',!need);
     if(need){$('loginRoom').textContent='방 이름: '+ROOM;
-      if(Store.email&&!Store.isHost){$('loginErr').textContent='이 계정은 아직 진행자로 등록되지 않았어요. Firebase 콘솔의 hosts에 이 UID를 넣어 주세요: '+Store.uid}}
+      if(Store.email&&!Store.isHost&&Store.checked){$('loginErr').textContent='로그인은 됐지만 진행자로 확인되지 않았어요'+(Store.hostErr?' ('+Store.hostErr+')':'')+'. Firebase 콘솔 Realtime Database의 hosts 아래에 이 UID를 키로, 값은 true로 넣어 주세요: '+Store.uid}}
   }
   $('loginForm').onsubmit=function(e){e.preventDefault();$('loginErr').textContent='로그인 중…';$('loginGo').disabled=true;
-    Store.login($('loginEmail').value.trim(),$('loginPw').value).then(function(){$('loginPw').value=''},function(err){$('loginErr').textContent='로그인하지 못했어요 ('+(err&&err.code||'오류')+')'}).then(function(){$('loginGo').disabled=false})};
-  $('loginCancel').onclick=function(){go('home')};
+    Store.login($('loginEmail').value.trim(),$('loginPw').value).then(function(){$('loginPw').value='';$('loginErr').textContent='로그인됐어요 · 진행자인지 확인하는 중…';return Store.recheck().then(function(ok){if(!ok)$('loginErr').textContent='로그인은 됐지만 진행자로 확인되지 않았어요'+(Store.hostErr?' ('+Store.hostErr+')':'')+'. Firebase 콘솔 Realtime Database의 hosts 아래에 이 UID를 키로, 값은 true로 넣어 주세요: '+Store.uid})},function(err){$('loginErr').textContent='로그인하지 못했어요 ('+(err&&err.code||'오류')+')'}).then(function(){$('loginGo').disabled=false})};
+  $('loginCancel').onclick=function(){go('viewer')};
   function isV(){return mode==='viewer'||mode==='lab'}
   function isH(){return mode==='host'||mode==='lab'}
   $('goViewer').onclick=function(){go('viewer')};
@@ -596,7 +598,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   $('resetQs').onclick=function(){ask('기본 예시 문항으로 되돌릴까요? 투표 결과도 지워져요.',function(){saveText(DEFAULT_TEXT)})};
 
   var h=location.hash.replace('#','');
-  go(h==='viewer'||h==='host'||h==='lab'?h:'home');
+  go(h==='host'||h==='lab'||h==='home'?h:'viewer');
 })();
 </script>
 </body>
