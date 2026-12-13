@@ -157,8 +157,11 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
 @media(max-width:980px){#host{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);max-height:none}.stage{padding:22px}.bar{grid-template-columns:150px minmax(0,1fr) 90px}.bar .name{font-size:18px}.bar .num{font-size:20px}}
   /* 진행자 현황판: 투표 중에도 실시간 막대, 조작 패널 숨김 */
   .binfo{display:none}
-  body.board .panel{display:none}
-  body.board #host{grid-template-columns:1fr}
+  body.board .panel,body.stage .panel{display:none}
+  body.stage,body.board{padding:0!important}body.stage #host,body.board #host{min-height:100vh}
+  body.stage .stage{padding:22px 52px;gap:14px}body.stage .sum{gap:8px}body.stage .sum h2{font-size:32px}body.stage .sum .lead{font-size:18px}body.stage .srow{padding:7px 16px}body.stage .srow>.lamp{width:34px;height:34px}body.stage .srow .stt{font-size:19px}body.stage .srow .you b{font-size:20px}
+  @media(max-height:820px){body.stage .stage{padding:14px 40px;gap:8px}body.stage .sum{gap:6px}body.stage .sum h2{font-size:26px}body.stage .sum .lead{font-size:16px}body.stage .srow{padding:4px 14px;gap:2px 14px}body.stage .srow>.lamp{width:28px;height:28px}body.stage .srow .stt{font-size:17px;line-height:1.25}body.stage .srow .meta{font-size:13px}body.stage .srow .you{font-size:12px}body.stage .srow .you b{font-size:18px}body.stage .sumline{font-size:20px;margin:2px 0 0}}
+  body.board #host,body.stage #host{grid-template-columns:1fr}
   body.board #hBars{display:flex!important}
   body.board #hWait{display:none!important}
   body.board .binfo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;border:2px dashed var(--y);border-radius:12px;color:var(--ink);font-weight:700;margin-bottom:6px}
@@ -219,6 +222,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
     <div class="row"><button class="cbtn main" id="toggleOpen">투표 열기</button><button class="cbtn" id="toggleShow">결과 숨기기</button></div>
     <div class="row"><button class="cbtn" id="toggleAnswer">정답·해설 공개</button><button class="cbtn" id="toggleCond">조건 바꾸기</button></div>
     <div class="row"><button class="cbtn" id="toggleSum">📋 한눈에 정리</button></div>
+    <div class="row"><a class="cbtn boardlink" id="stageLink" href="#stage" target="_blank" rel="noopener">📺 방송용 결과 화면 (새 창 · 공유용)</a></div>
     <div class="row"><a class="cbtn boardlink" id="boardLink" href="#board" target="_blank" rel="noopener">📊 현황판만 크게 보기 (새 창)</a></div>
     <div class="row"><button class="cbtn" id="fake">리허설용 가상 투표 +10</button></div>
     <div class="row"><button class="cbtn warn" id="resetQ">이 문항 초기화</button><button class="cbtn warn" id="resetAll">전체 초기화</button></div>
@@ -438,9 +442,9 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   $('dlgNo').onclick=function(){$('dlg').classList.add('hidden');dlgCb=null};
   var mode='home';
   function go(m){mode=m;try{history.replaceState(null,'',m==='viewer'?location.pathname+location.search:'#'+m)}catch(e){location.hash=m==='viewer'?'':m}
-    var showV=(m==='viewer'||m==='lab'), showH=(m==='host'||m==='lab'||m==='board');
+    var showV=(m==='viewer'||m==='lab'), showH=(m==='host'||m==='lab'||m==='board'||m==='stage');
     $('home').classList.toggle('hidden',m!=='home');$('viewer').classList.toggle('hidden',!showV);$('host').classList.toggle('hidden',!showH);
-    document.body.classList.toggle('lab',m==='lab');document.body.classList.toggle('board',m==='board');
+    document.body.classList.toggle('lab',m==='lab');document.body.classList.toggle('board',m==='board');document.body.classList.toggle('stage',m==='stage');
     if(m==='lab'){$('phone').appendChild($('viewer'))}else if($('viewer').parentNode!==document.body){document.body.insertBefore($('viewer'),$('host'))}
     gate();render()}
   function gate(){
@@ -453,7 +457,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
     Store.login($('loginEmail').value.trim(),$('loginPw').value).then(function(){$('loginPw').value='';$('loginErr').textContent='로그인됐어요 · 진행자인지 확인하는 중…';return Store.recheck().then(function(ok){if(!ok)$('loginErr').textContent='로그인은 됐지만 진행자로 확인되지 않았어요'+(Store.hostErr?' ('+Store.hostErr+')':'')+'. Firebase 콘솔 Realtime Database의 hosts 아래에 이 UID를 키로, 값은 true로 넣어 주세요: '+Store.uid})},function(err){$('loginErr').textContent='로그인하지 못했어요 ('+(err&&err.code||'오류')+')'}).then(function(){$('loginGo').disabled=false})};
   $('loginCancel').onclick=function(){go('viewer')};
   function isV(){return mode==='viewer'||mode==='lab'}
-  function isH(){return mode==='host'||mode==='lab'||mode==='board'}
+  function isH(){return mode==='host'||mode==='lab'||mode==='board'||mode==='stage'}
   $('goViewer').onclick=function(){go('viewer')};
   $('goHost').onclick=function(){go('host')};
   $('goLab').onclick=function(){go('lab')};
@@ -493,7 +497,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
     }).join('');
     var lead=voted?(list.length+'문항 중 '+same+'문항, 여러분이 가장 많이 고른 색이 정답과 같았어요.'):'오늘 함께 본 장면이에요.';
     var foot='<div class="sumfoot"><span>이번에 걸린 질문</span>'+[1,2,3].map(function(r){return '<span class="chip'+(cnt[r]?' hit':'')+'">'+SHORT[r]+' '+cnt[r]+'번</span>'}).join('')+'</div>';
-    return '<h2>📋 한눈에 정리'+(part?' · '+esc(part):'')+'</h2><p class="lead">'+lead+'</p>'+rows+foot+'<p class="sumline">같은 일도 무엇을 넣느냐에 따라 색이 바뀌어요.</p>';
+    return '<h2>📋 한눈에 정리'+(part?' · '+esc(part):'')+'</h2><p class="lead">'+lead+'</p>'+rows+foot+'<p class="sumline">헷갈리면 질문 세 개를 위에서부터 차례로!</p>';
   }
   function render(){
     var s=Store.get(), i=s.idx, it=s.items[i];
@@ -622,9 +626,9 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   $('saveQ').onclick=function(){var t=$('qEdit').value;ask('문항을 저장하면 투표 결과가 모두 지워져요. 저장할까요?',function(){saveText(t)})};
   $('resetQs').onclick=function(){ask('기본 예시 문항으로 되돌릴까요? 투표 결과도 지워져요.',function(){saveText(DEFAULT_TEXT)})};
 
-  $('boardLink').href=location.pathname+location.search+'#board';
+  $('boardLink').href=location.pathname+location.search+'#board';$('stageLink').href=location.pathname+location.search+'#stage';
   var h=location.hash.replace('#','');
-  go(h==='host'||h==='lab'||h==='home'||h==='board'?h:'viewer');
+  go(h==='host'||h==='lab'||h==='home'||h==='board'||h==='stage'?h:'viewer');
 })();
 </script>
 </body>
