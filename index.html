@@ -516,7 +516,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
       var box=$('vBtns'); if(box.dataset.sig!==html){box.innerHTML=html;box.dataset.sig=html}
       box.querySelectorAll('.vbtn').forEach(function(b){b.disabled=!s.open||!!my;b.classList.toggle('mine',my===b.dataset.k)});
       var m=$('vMsg');
-      if(my){m.className='vmsg ok';m.textContent='투표 완료! 결과는 Zoom 방송 화면에서 공개돼요.'}
+      if(my){m.className='vmsg ok';m.textContent='투표 완료! 결과는 DJ가 방송에서 알려 드려요.'}
       else if(!s.open){m.className='vmsg';m.textContent='진행자가 투표를 열면 누를 수 있어요.'}
       else{m.className='vmsg';m.textContent=it.type==='signal'?'가장 알맞은 불 하나를 눌러 주세요.':'하나만 골라 주세요.'}
     }
