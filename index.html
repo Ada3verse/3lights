@@ -180,7 +180,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
 
 <section id="home">
   <h1>AI 신호등 투표</h1>
-  <p>🟢 써도 돼요 · 🟡 확인하고 써요 · 🔴 쓰지 말아요<br>어느 화면으로 들어갈까요?</p>
+  <p>🟢 써도 돼요 · 🟡 사람이 확인해요 · 🔴 쓰지 말아요<br>어느 화면으로 들어갈까요?</p>
   <div class="pick"><button id="goViewer" class="sub">시청자 화면</button><button id="goHost">진행자 화면</button></div>
   <button id="goLab" class="sub" style="min-width:220px;min-height:56px;border-radius:14px;border:2px dashed var(--y);background:#1d1a0e;color:var(--ink);font-size:18px;font-weight:800">🧪 실험 화면 · 진행자와 시청자를 한 화면에</button>
   <p class="hint" id="modeHint"></p>
@@ -258,7 +258,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
 (function(){
   /* ── 판정 질문 3개 ── */
   var RULES={1:'① 개인정보가 AI 밖으로 나가나요?',2:'② 그 결과로 사람을 평가·판단하나요?',3:'③ 그대로 밖으로 나가거나, 틀리면 곤란한가요?'};
-  var COLOR={g:{name:'써도 돼요',en:'use',cls:'g'},y:{name:'확인하고 써요',en:'check',cls:'y'},r:{name:'쓰지 말아요',en:'ask',cls:'r'}};
+  var COLOR={g:{name:'써도 돼요',en:'use',cls:'g'},y:{name:'사람이 확인해요',en:'check',cls:'y'},r:{name:'쓰지 말아요',en:'ask',cls:'r'}};
   var KO={'초':'g','초록':'g','g':'g','노':'y','노랑':'y','y':'y','빨':'r','빨강':'r','r':'r'};
 
   /* ── 기본 문항 (예시 · 언제든 편집) ── */
