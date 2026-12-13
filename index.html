@@ -364,7 +364,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
         else if(api.isHost){base.child('state').set(stateOnly(blank(DEFAULT_TEXT)))}
         api.ready=true;notify();
       },function(){api.ready=true;notify()});
-      db.ref('.info/connected').on('value',function(snap){api.online=snap.val()===true;var nb=document.getElementById('netbar');if(nb&&api.ready)nb.classList.toggle('hidden',api.online)});
+      db.ref('.info/connected').on('value',function(snap){api.online=snap.val()===true;if(api.online&&presRef){presRef.onDisconnect().remove();presRef.set(true).catch(function(){})}var nb=document.getElementById('netbar');if(nb&&api.ready)nb.classList.toggle('hidden',api.online)});
     }
     function attachHost(){
       if(hostAttached)return;hostAttached=true;
