@@ -38,6 +38,9 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--lime);outlin
 .vbtn[disabled]{opacity:.35;cursor:not-allowed}
 .vbtn.mine{opacity:1;box-shadow:0 0 0 4px var(--ink) inset}
 .vmsg{text-align:center;font-size:18px;color:var(--muted);min-height:28px}
+.timer{display:flex;align-items:center;gap:12px}.timer.hidden{display:none}.timer .tt{flex:1;height:12px;border-radius:999px;background:var(--line);overflow:hidden}.timer .tt i{display:block;height:100%;width:100%;background:var(--lime);border-radius:999px;transform-origin:left center}.timer b{min-width:64px;text-align:right;font-size:26px;font-weight:900;color:var(--lime);font-variant-numeric:tabular-nums}.timer.low .tt i{background:#ff6b5e}.timer.low b{color:#ff6b5e}.timer.end b{font-size:18px}
+.hq .timer{margin-top:18px}.hq .timer .tt{height:16px}.hq .timer b{font-size:40px;min-width:96px}
+.panel select{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px}
 .vmsg.ok{color:var(--lime);font-weight:700}
 #host{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 380px}
 .stage{padding:36px 52px;display:flex;flex-direction:column;gap:22px;min-width:0}
@@ -192,7 +195,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
 <section id="viewer" class="hidden">
   <div class="vtop"><span>교사 개발자의 날 #03 · AI 신호등</span><span id="vStatus" class="tag closed"><span class="dot"></span><span>대기 중</span></span></div>
   <div class="waitscreen hidden" id="vWait"><div class="lamps"><span class="lamp lg"></span><span class="lamp ly"></span><span class="lamp lr"></span></div><h2>곧 시작해요</h2><p>진행자가 준비 중이에요.<br>이 창은 열어 둔 채 Zoom으로 돌아가 방송을 들으셔도 돼요.<br>투표가 시작되면 이 창으로 다시 오세요.</p></div>
-  <div id="vLive" style="display:flex;flex-direction:column;gap:16px"><div class="qbox"><div class="qnum" id="vNum"></div><div class="qtext" id="vText"></div><div class="cond hidden" id="vCond"></div></div>
+  <div id="vLive" style="display:flex;flex-direction:column;gap:16px"><div class="qbox"><div class="qnum" id="vNum"></div><div class="qtext" id="vText"></div><div class="cond hidden" id="vCond"></div><div class="timer hidden" id="vTimer"><div class="tt"><i></i></div><b></b></div></div>
   <div class="btns" id="vBtns"></div>
   <div class="vmsg" id="vMsg"></div></div>
   <div id="vSum" class="sum hidden"></div>
@@ -202,7 +205,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   <div class="stage">
     <div class="binfo" id="bInfo"><span id="bCount"></span><small>진행자 현황판 · 방송 화면에 공유하지 마세요</small></div>
     <div class="htop"><span class="label" id="hLabel">AI 신호등</span><span id="hStatus" class="tag closed"><span class="dot"></span><span>투표 닫힘</span></span></div>
-    <div class="hq"><div class="qnum" id="hNum"></div><div class="qtext" id="hText"></div><div class="cond hidden" id="hCond"></div></div>
+    <div class="hq"><div class="qnum" id="hNum"></div><div class="qtext" id="hText"></div><div class="cond hidden" id="hCond"></div><div class="timer hidden" id="hTimer"><div class="tt"><i></i></div><b></b></div></div>
     <div id="hBars" class="bars"></div>
     <div id="hWait" class="wait hidden">투표 진행 중 · 결과는 잠시 후 공개합니다</div>
     <div class="total" id="hTotal"></div>
@@ -219,6 +222,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
     <div class="plive" id="pLive"></div>
     <h2>진행</h2>
     <div class="row"><button class="cbtn" id="prev">◀ 이전</button><button class="cbtn" id="next">다음 ▶</button></div>
+    <div class="row"><label style="display:flex;align-items:center;gap:8px;font-size:14px">⏱ 자동 마감 <select id="durSel"><option value="10">10초</option><option value="15">15초</option><option value="20">20초</option><option value="0">끄기 (직접 닫기)</option></select></label></div>
     <div class="row"><button class="cbtn main" id="toggleOpen">투표 열기</button><button class="cbtn" id="toggleShow">결과 숨기기</button></div>
     <div class="row"><button class="cbtn" id="toggleAnswer">정답·해설 공개</button><button class="cbtn" id="toggleCond">조건 바꾸기</button></div>
     <div class="row"><button class="cbtn" id="toggleSum">📋 한눈에 정리</button></div>
@@ -294,7 +298,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   }
   function blank(text){
     var items=parse(text);
-    return {text:text,items:items,idx:0,open:false,show:true,reveal:false,phase:'main',live:false,
+    return {text:text,items:items,idx:0,open:false,show:true,reveal:false,phase:'main',live:false,openAt:0,dur:10,
       votes:items.map(function(){return {main:{},cond:{}}})};
   }
 
@@ -340,7 +344,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   var FireStore=(function(){
     var subs=[], db=null, auth=null, base=null, uid=null, attached=false, hostAttached=false, presRef=null;
     var state=blank(DEFAULT_TEXT), raw={};
-    var api={mode:'firebase', isHost:false, ready:false, count:0, uid:null, email:null, online:true};
+    var api={mode:'firebase', isHost:false, ready:false, count:0, uid:null, email:null, online:true, offset:0};
     function notify(){var s=api.get();subs.forEach(function(f){f(s)})}
     function normalize(v){
       var items=v.items?(Array.isArray(v.items)?v.items:Object.keys(v.items).sort(function(a,b){return a-b}).map(function(k){return v.items[k]})):[];
@@ -349,7 +353,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
         else{it.answer=it.answer||null;it.condAnswer=it.condAnswer||null;it.cond=it.cond||'';it.why=it.why||'';it.condWhy=it.condWhy||'';it.rule=it.rule||0}
         it.part=it.part||'';return it});
       return {text:v.text||'',items:items,idx:Math.min(v.idx||0,Math.max(items.length-1,0)),open:!!v.open,show:v.show!==false,reveal:!!v.reveal,
-        phase:v.phase==='cond'?'cond':'main',live:!!v.live,summary:!!v.summary};
+        phase:v.phase==='cond'?'cond':'main',live:!!v.live,summary:!!v.summary,openAt:v.openAt||0,dur:(v.dur===0?0:(v.dur||10))};
     }
     function aggregate(n){
       var out=emptyVotes(n);
@@ -358,7 +362,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
       return out;
     }
     function load(src){return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
-    function stateOnly(s){return {text:s.text,items:s.items,idx:s.idx,open:!!s.open,show:s.show!==false,reveal:!!s.reveal,phase:s.phase,live:!!s.live,summary:!!s.summary}}
+    function stateOnly(s){return {text:s.text,items:s.items,idx:s.idx,open:!!s.open,show:s.show!==false,reveal:!!s.reveal,phase:s.phase,live:!!s.live,summary:!!s.summary,openAt:s.openAt||0,dur:(s.dur===0?0:(s.dur||10))}}
     function attach(){
       if(attached)return;attached=true;
       base.child('state').on('value',function(snap){
@@ -367,6 +371,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
         else if(api.isHost){base.child('state').set(stateOnly(blank(DEFAULT_TEXT)))}
         api.ready=true;notify();
       },function(){api.ready=true;notify()});
+      db.ref('.info/serverTimeOffset').on('value',function(snap){api.offset=snap.val()||0});
       db.ref('.info/connected').on('value',function(snap){api.online=snap.val()===true;if(api.online&&presRef){presRef.onDisconnect().remove();presRef.set(true).catch(function(){})}var nb=document.getElementById('netbar');if(nb&&api.ready)nb.classList.toggle('hidden',api.online)});
     }
     function attachHost(){
@@ -520,10 +525,12 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
         return '<button class="vbtn c" data-k="'+k+'">'+esc(it.options[n])+'</button>';
       }).join('');
       var box=$('vBtns'); if(box.dataset.sig!==html){box.innerHTML=html;box.dataset.sig=html}
-      box.querySelectorAll('.vbtn').forEach(function(b){b.disabled=!s.open||!!my;b.classList.toggle('mine',my===b.dataset.k)});
+      var lf=left(s),exp=lf!==null&&lf<=0;
+      box.querySelectorAll('.vbtn').forEach(function(b){b.disabled=!s.open||!!my||exp;b.classList.toggle('mine',my===b.dataset.k)});
       var m=$('vMsg');
       if(my){m.className='vmsg ok';m.textContent='투표 완료! 결과는 DJ가 방송에서 알려 드려요.'}
       else if(!s.open){m.className='vmsg';m.textContent='진행자가 투표를 열면 누를 수 있어요.'}
+      else if(exp){m.className='vmsg';m.textContent='시간이 끝났어요. 다음 문제를 기다려 주세요.'}
       else{m.className='vmsg';m.textContent=it.type==='signal'?'가장 알맞은 불 하나를 눌러 주세요.':'하나만 골라 주세요.'}
     }
     if(mode==='lab')$('phoneHint').classList.toggle('hidden',!!s.live);
@@ -582,7 +589,33 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
       if(document.activeElement!==$('qEdit'))$('qEdit').value=s.text;
     }
   }
+  function now(){return Date.now()+((Store.mode==='firebase'&&Store.offset)||0)}
+  function left(s){if(!s.open||!s.dur||!s.openAt)return null;return s.openAt+s.dur*1000-now()}
+  var closing=0;
+  function tick(){
+    var s=Store.get(), ms=left(s);
+    [['vTimer',isV()],['hTimer',isH()]].forEach(function(p){
+      var el=$(p[0]); if(!el)return;
+      var on=p[1]&&ms!==null&&!s.summary; el.classList.toggle('hidden',!on); if(!on)return;
+      var r=Math.max(0,ms), sec=Math.ceil(r/1000);
+      el.querySelector('i').style.transform='scaleX('+Math.min(1,r/(s.dur*1000))+')';
+      el.querySelector('b').textContent=r>0?sec+'초':'마감!';
+      el.classList.toggle('low',r>0&&sec<=3);el.classList.toggle('end',r<=0);
+    });
+    if(isV()&&ms!==null&&ms<=0){ /* 시간이 지나면 폰에서는 바로 막기 */
+      var my=mine()[voteKey(s,s.idx)];
+      $('vBtns').querySelectorAll('.vbtn').forEach(function(b){b.disabled=true});
+      if(!my){$('vMsg').className='vmsg';$('vMsg').textContent='시간이 끝났어요. 다음 문제를 기다려 주세요.'}
+    }
+    /* 진행자 창(#host)만 자동으로 닫아요 — 늦게 도착하는 표를 위해 0.8초 여유 */
+    if((mode==='host'||mode==='lab')&&Store.isHost&&ms!==null&&ms<=-800&&closing!==s.openAt){
+      closing=s.openAt;Store.update(function(x){if(x.open&&x.openAt===closing){x.open=false;x.show=true;x.openAt=0}});
+    }
+  }
+  setInterval(tick,100);
+  Store.subscribe(function(){var s=Store.get();var d=$('durSel');if(d&&document.activeElement!==d)d.value=String(s.dur===0?0:(s.dur||10))});
   Store.subscribe(render);
+  Store.subscribe(tick);
   Store.start();
 
   $('vBtns').addEventListener('click',function(e){
@@ -605,9 +638,10 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
     var cur=Store.get();
     if(!cur.live&&!cur.open){ /* 시청자 화면이 아직 닫혀 있으면 먼저 열지 묻기 */
       ask('시청자 폰은 아직 「곧 시작해요」 화면이에요.\n세팅을 마치고 시청자 화면을 연 다음 바로 투표를 열까요?\n(연습 투표는 지워져요)',function(){
-        clearMine();Store.update(function(x){x.votes=x.items.map(function(){return {main:{},cond:{}}});x.reveal=false;x.live=true;x.open=true;x.show=false});});
+        clearMine();Store.update(function(x){x.votes=x.items.map(function(){return {main:{},cond:{}}});x.reveal=false;x.live=true;x.open=true;x.show=false;x.openAt=now()});});
       return}
-    Store.update(function(s){s.open=!s.open;s.show=!s.open;s.summary=false})}; /* 투표 중엔 막대 숨김, 닫으면 공개 */
+    Store.update(function(s){s.open=!s.open;s.show=!s.open;s.summary=false;s.openAt=s.open?now():0})};
+  $('durSel').onchange=function(){var d=parseInt(this.value,10)||0;Store.update(function(s){s.dur=d})}; /* 투표 중엔 막대 숨김, 닫으면 공개 */
   $('toggleSum').onclick=function(){Store.update(function(s){s.summary=!s.summary;if(s.summary){s.open=false}})};
   $('toggleShow').onclick=function(){Store.update(function(s){s.show=!s.show})};
   $('toggleAnswer').onclick=function(){Store.update(function(s){s.reveal=!s.reveal})};
