@@ -266,7 +266,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
 (function(){
   /* ── 판정 질문 3개 ── */
   var RULES={1:'① 개인정보가 AI 밖으로 나가나요?',2:'② 그 결과로 사람을 평가·판단하나요?',3:'③ 그대로 밖으로 나가거나, 틀리면 곤란한가요?'};
-  var COLOR={g:{name:'써도 돼요',en:'use',cls:'g'},y:{name:'사람이 확인해요',en:'check',cls:'y'},r:{name:'쓰지 말아요',en:'ask',cls:'r'}};
+  var COLOR={g:{name:'써도 돼요',en:'use',cls:'g'},y:{name:'사람이 확인해요',en:'check',cls:'y'},r:{name:'쓰지 말아요',en:'stop',cls:'r'}};
   var KO={'초':'g','초록':'g','g':'g','노':'y','노랑':'y','y':'y','빨':'r','빨강':'r','r':'r'};
 
   /* ── 기본 문항 (예시 · 언제든 편집) ── */
@@ -529,7 +529,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
       box.querySelectorAll('.vbtn').forEach(function(b){b.disabled=!s.open||!!my||exp;b.classList.toggle('mine',my===b.dataset.k)});
       var m=$('vMsg');
       if(my){m.className='vmsg ok';m.textContent='투표 완료! 결과는 DJ가 방송에서 알려 드려요.'}
-      else if(!s.open){m.className='vmsg';m.textContent='진행자가 투표를 열면 누를 수 있어요.'}
+      else if(!s.open){m.className='vmsg';m.textContent=s.dur?'진행자가 투표를 열면 '+s.dur+'초 동안 누를 수 있어요.':'진행자가 투표를 열면 누를 수 있어요.'}
       else if(exp){m.className='vmsg';m.textContent='시간이 끝났어요. 다음 문제를 기다려 주세요.'}
       else{m.className='vmsg';m.textContent=it.type==='signal'?'가장 알맞은 불 하나를 눌러 주세요.':'하나만 골라 주세요.'}
     }
