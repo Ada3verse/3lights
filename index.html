@@ -40,7 +40,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--lime);outlin
 .vmsg{text-align:center;font-size:18px;color:var(--muted);min-height:28px}
 .timer{display:flex;align-items:center;gap:12px}.timer.hidden{display:none}.timer .tt{flex:1;height:12px;border-radius:999px;background:var(--line);overflow:hidden}.timer .tt i{display:block;height:100%;width:100%;background:var(--lime);border-radius:999px;transform-origin:left center}.timer b{min-width:64px;text-align:right;font-size:26px;font-weight:900;color:var(--lime);font-variant-numeric:tabular-nums}.timer.low .tt i{background:#ff6b5e}.timer.low b{color:#ff6b5e}.timer.end b{font-size:18px}
 .hq .timer{margin-top:18px}.hq .timer .tt{height:16px}.hq .timer b{font-size:40px;min-width:96px}
-.panel select{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px}
+.autonote{border:2px solid var(--lime);border-radius:12px;padding:10px 12px;font-weight:800;font-size:15px;color:var(--lime);background:rgba(212,255,42,.08)}
+  .panel select{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px}
 .vmsg.ok{color:var(--lime);font-weight:700}
 #host{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 380px}
 .stage{padding:36px 52px;display:flex;flex-direction:column;gap:22px;min-width:0}
@@ -224,6 +225,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
     <div class="row"><button class="cbtn" id="prev">◀ 이전</button><button class="cbtn" id="next">다음 ▶</button></div>
     <div class="row"><label style="display:flex;align-items:center;gap:8px;font-size:14px">⏱ 자동 마감 <select id="durSel"><option value="10">10초</option><option value="15">15초</option><option value="20">20초</option><option value="0">끄기 (직접 닫기)</option></select></label></div>
     <div class="row"><button class="cbtn main" id="toggleOpen">투표 열기</button><button class="cbtn" id="toggleShow">결과 숨기기</button></div>
+    <div class="autonote hidden" id="autoNote"></div>
     <div class="row"><button class="cbtn" id="toggleAnswer">정답·해설 공개</button><button class="cbtn" id="toggleCond">조건 바꾸기</button></div>
     <div class="row"><button class="cbtn" id="toggleSum">📋 한눈에 정리</button></div>
     <div class="row"><a class="cbtn boardlink" id="stageLink" href="#stage" target="_blank" rel="noopener">📺 방송용 결과 화면 (새 창 · 공유용)</a></div>
@@ -591,7 +593,7 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
   }
   function now(){return Date.now()+((Store.mode==='firebase'&&Store.offset)||0)}
   function left(s){if(!s.open||!s.dur||!s.openAt)return null;return s.openAt+s.dur*1000-now()}
-  var closing=0;
+  var closing=0, autoNote=null;
   function tick(){
     var s=Store.get(), ms=left(s);
     [['vTimer',isV()],['hTimer',isH()]].forEach(function(p){
@@ -609,7 +611,21 @@ body.lab #viewer{min-height:100%;width:100%;max-width:none;margin:0}
     }
     /* 진행자 창(#host)만 자동으로 닫아요 — 늦게 도착하는 표를 위해 0.8초 여유 */
     if((mode==='host'||mode==='lab')&&Store.isHost&&ms!==null&&ms<=-800&&closing!==s.openAt){
-      closing=s.openAt;Store.update(function(x){if(x.open&&x.openAt===closing){x.open=false;x.show=true;x.openAt=0}});
+      closing=s.openAt;var ci=s.idx;Store.update(function(x){if(x.open&&x.openAt===closing){x.open=false;x.show=true;x.openAt=0}});
+      /* 1초 뒤 다음 문항으로 자동 이동 — 진행자는 [투표 열기]만 누르면 돼요. 마지막 문항이면 멈춰요 */
+      setTimeout(function(){
+        var t=Store.get();
+        if(t.open||t.idx!==ci||t.summary)return;
+        if(ci+1<t.items.length){autoNote={idx:ci+1,last:false};Store.update(function(x){if(!x.open&&x.idx===ci&&!x.summary){x.idx=ci+1;x.reveal=false;x.phase='main'}})}
+        else{autoNote={idx:ci,last:true};render()}
+      },1000);
+    }
+    if(s.open&&autoNote)autoNote=null; /* 투표가 열리면 안내를 지워요 */
+    var an=$('autoNote');
+    if(an){
+      var showN=(mode==='host'||mode==='lab')&&autoNote&&autoNote.idx===s.idx&&!s.open&&!s.summary;
+      an.classList.toggle('hidden',!showN);
+      if(showN){var txt=autoNote.last?'🏁 마지막 문항까지 끝났어요 · [📋 한눈에 정리]를 누르세요':'✅ 다음 문항('+(s.idx+1)+'/'+s.items.length+') 준비됨 · [투표 열기]만 누르세요';if(an.textContent!==txt)an.textContent=txt}
     }
   }
   setInterval(tick,100);
